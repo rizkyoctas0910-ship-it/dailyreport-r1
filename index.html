@@ -161,6 +161,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
     <button data-act="openfile">Buka file</button>
   </div>
   <p class="hint" id="saveInfo"></p>
+  <p class="hint" style="font-size:11px">Versi tampilan: v5 (foto tabel seragam)</p>
   <input type="file" id="jf" hidden>
 </section>
 </main>
@@ -331,7 +332,7 @@ function addExtra(doc,hr,tgl){
     // Tinggi tiap baris foto mengikuti rasio foto; foto memenuhi lebar sel tanpa crop.
     // Foto di satu sel dibagi ke kolom yang sama lebar (1 foto = selebar sel). Tinggi baris mengikuti foto tertinggi; foto utuh tanpa crop.
     const lay=(arr,c,n)=>{const ps=arr.map(id=>PH[id]).filter(Boolean),rows=[],aw=cwd[c]-4,gap=2,bw=(aw-(n-1)*gap)/n;
-      for(let j=0;j<ps.length;j+=n){const g=ps.slice(j,j+n);rows.push({g,h:Math.max(30,Math.min(MAXI,Math.max(...g.map(p=>bw*p.h/p.w))))})}
+      for(let j=0;j<ps.length;j+=n){const g=ps.slice(j,j+n);rows.push({g,h:bw*.75})}
       return {bw,gap,rows,tot:rows.reduce((s,r)=>s+r.h+4,4)}};
     const place=(L,c)=>{let yy=y+3;L.rows.forEach(r=>{r.g.forEach((p,j)=>fit(p,X+cx[c]+2+j*(L.bw+L.gap),yy,L.bw,r.h));yy+=r.h+4})};
     locs.forEach((l,i)=>{const cnt=a=>a.filter(id=>PH[id]).length,pn=Math.max(1,Math.min(2,Math.max(cnt(l.prog),cnt(l.qc)))),lp=lay(l.prog,2,pn),lq=lay(l.qc,3,pn),hh=Math.max(50,lp.tot,lq.tot);
