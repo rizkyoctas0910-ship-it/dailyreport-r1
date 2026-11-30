@@ -317,7 +317,7 @@ function addExtra(doc,hr,tgl){
       if(p)fit(p,x+.5,y+.5,cw-1,ih-1);
       doc.setFontSize(6.5);doc.text(d.cap||'',x+cw/2,y+ih+9,{align:'center'});doc.text('Photo '+(i+n+1),x+cw/2,y+ih+21,{align:'center'})});
     y+=rh}
-  const cx=[0,16,72,272],cwd=[16,56,200,243],MAXI=300;
+  const cx=[0,16,72,293.5],cwd=[16,56,221.5,221.5],MAXI=300;
   for(const k in S.rm){const R=S.rm[k],locs=R.locs.filter(l=>l.n.trim()||l.prog.length||l.qc.length);
     if(!locs.some(l=>l.prog.length||l.qc.length))continue;
     doc.addPage();let y=40;doc.setLineWidth(.5);doc.rect(X,y,W,28);doc.setFont('helvetica','bold');let tf=8;const ttl=(R.title||'').trim()||TITLE0[k]||TITLE_NEW;doc.setFontSize(tf);while(tf>5&&doc.getTextWidth(ttl)>W-16){tf-=.5;doc.setFontSize(tf)}doc.text(ttl,X+W/2,y+17,{align:'center'});y+=32;
@@ -330,11 +330,11 @@ function addExtra(doc,hr,tgl){
     const head=()=>{['No','Location','Progress','Quality Check'].forEach((t,j)=>{doc.setFont('helvetica','bold');doc.setFontSize(7);doc.rect(X+cx[j],y,cwd[j],14);doc.text(t,X+cx[j]+cwd[j]/2,y+9.5,{align:'center'})});y+=14};head();
     // Tinggi tiap baris foto mengikuti rasio foto; foto memenuhi lebar sel tanpa crop.
     // Foto di satu sel dibagi ke kolom yang sama lebar (1 foto = selebar sel). Tinggi baris mengikuti foto tertinggi; foto utuh tanpa crop.
-    const lay=(arr,c,per)=>{const ps=arr.map(id=>PH[id]).filter(Boolean),rows=[],aw=cwd[c]-4,gap=2,n=Math.max(1,Math.min(per,ps.length)),bw=(aw-(n-1)*gap)/n;
+    const lay=(arr,c,n)=>{const ps=arr.map(id=>PH[id]).filter(Boolean),rows=[],aw=cwd[c]-4,gap=2,bw=(aw-(n-1)*gap)/n;
       for(let j=0;j<ps.length;j+=n){const g=ps.slice(j,j+n);rows.push({g,h:Math.max(30,Math.min(MAXI,Math.max(...g.map(p=>bw*p.h/p.w))))})}
       return {bw,gap,rows,tot:rows.reduce((s,r)=>s+r.h+4,4)}};
     const place=(L,c)=>{let yy=y+3;L.rows.forEach(r=>{r.g.forEach((p,j)=>fit(p,X+cx[c]+2+j*(L.bw+L.gap),yy,L.bw,r.h));yy+=r.h+4})};
-    locs.forEach((l,i)=>{const lp=lay(l.prog,2,2),lq=lay(l.qc,3,3),hh=Math.max(50,lp.tot,lq.tot);
+    locs.forEach((l,i)=>{const cnt=a=>a.filter(id=>PH[id]).length,pn=Math.max(1,Math.min(2,Math.max(cnt(l.prog),cnt(l.qc)))),lp=lay(l.prog,2,pn),lq=lay(l.qc,3,pn),hh=Math.max(50,lp.tot,lq.tot);
       if(y+hh>BOT){doc.addPage();y=40;head()}
       cx.forEach((c,j)=>doc.rect(X+c,y,cwd[j],hh));
       doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.text((i+1)+'.',X+3,y+9);doc.text(doc.splitTextToSize(l.n,cwd[1]-6),X+cx[1]+3,y+9);
