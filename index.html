@@ -46,6 +46,19 @@ textarea{min-height:120px;resize:vertical}
 .btns{display:flex;gap:8px;margin:10px 0}.btns button{flex:1}
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);margin:6px 0 10px}
 .chk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center}
+#nav button{flex:none;min-width:96px}
+#nav .sel{flex:1;min-width:0;display:block;margin:0}
+#nav select{margin:0;min-height:44px;text-align:center;text-align-last:center;font-weight:600}
+#nav button:disabled{opacity:.4;cursor:default}
+#prog{position:absolute;left:0;top:-3px;height:3px;background:var(--acc);transition:width .2s}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+#dlg[hidden]{display:none}
+#dlg .box{background:var(--card);color:var(--ink);border-radius:10px;padding:18px;max-width:420px;width:100%}
+#dlg p{margin:0 0 6px;white-space:pre-line}
+#saveInfo.err{color:var(--warn);font-weight:600}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.on{opacity:1}
 .thumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.th{position:relative;display:inline-block;flex:none}.th img{width:64px;height:64px;object-fit:contain;background:var(--bg);border-radius:4px;border:1px solid var(--line);display:block}.th button{position:absolute;top:-6px;right:-6px;width:22px;min-height:22px;height:22px;padding:0;border-radius:11px;color:var(--warn);line-height:1}.thumbs button:not(.x){min-height:44px}
@@ -57,50 +70,50 @@ textarea{min-height:120px;resize:vertical}
   <button data-act="pdf">Unduh PDF</button>
 </header>
 <main>
-<section>
+<section data-step="1">
   <label>Pekerjaan<input data-f="pekerjaan"></label>
   <label>Lokasi<input data-f="lokasi"></label>
   <label>Tanggal<input type="date" data-f="tanggal"></label>
 </section>
 
-<section>
+<section data-step="2">
   <h2>Tenaga kerja</h2>
   <div id="crew"></div>
   <p class="total">Total: <b id="ctotal">0</b> orang</p>
 </section>
 
-<section>
+<section data-step="3">
   <h2>Pekerjaan hari ini</h2>
   <p class="hint">Komulatif kemarin diisi dari laporan sebelumnya. Sisa dan persen dihitung otomatis.</p>
   <div id="acts"></div>
   <button class="add" data-add="acts">+ Tambah aktivitas</button>
 </section>
 
-<section>
+<section data-step="4">
   <h2>Rencana kerja hari berikutnya</h2>
   <div id="l-plan"></div>
   <button class="add" data-add="plan">+ Tambah rencana</button>
 </section>
 
-<section>
+<section data-step="5">
   <h2>Material masuk</h2>
   <div id="l-in"></div>
   <button class="add" data-add="in">+ Tambah material</button>
 </section>
 
-<section>
+<section data-step="5">
   <h2>Material terpakai</h2>
   <div id="l-used"></div>
   <button class="add" data-add="used">+ Tambah material</button>
 </section>
 
-<section>
+<section data-step="5">
   <h2>Alat yang dipakai</h2>
   <div id="l-tool"></div>
   <button class="add" data-add="tool">+ Tambah alat</button>
 </section>
 
-<section>
+<section data-step="6">
   <h2>Cuaca dan HSE</h2>
   <label>Cuaca
     <select data-f="cuaca"><option>Cuaca Baik</option><option>Cuaca Gerimis</option><option>Hujan Sedang</option><option>Hujan Deras</option></select>
@@ -117,17 +130,17 @@ textarea{min-height:120px;resize:vertical}
   <label>Catatan penting<textarea data-f="catatan" style="min-height:80px"></textarea></label>
 </section>
 
-<section>
+<section data-step="7">
   <h2>Dokumentasi pekerjaan</h2>
   <p class="hint">Foto ditampilkan utuh di PDF (tidak dipotong) dan menyesuaikan ukuran tabel. Foto dikecilkan otomatis. Foto tidak tersimpan otomatis di browser. Untuk menyimpannya, gunakan "Simpan ke file" dengan opsi sertakan foto (bagian paling bawah).</p>
   <div id="docs"></div>
   <button class="add" data-pick="docs">+ Tambah foto</button>
 </section>
-<div id="rmsecs"></div>
-<section><button class="add" data-addsec>+ Tambah dokumentasi progress dan QC</button></section>
+<div id="rmsecs" data-step="7"></div>
+<section data-step="7"><button class="add" data-addsec>+ Tambah dokumentasi progress dan QC</button></section>
 <input type="file" id="fi" accept="image/*" multiple hidden>
 
-<section>
+<section data-step="8">
   <h2>Hasil laporan</h2>
   <p class="hint">Teks ini terisi otomatis. Salin lalu kirim lewat WhatsApp atau email, atau tempel ke Excel saat di laptop.</p>
   <textarea id="out" readonly></textarea>
@@ -139,7 +152,7 @@ textarea{min-height:120px;resize:vertical}
   <div class="btns"><button data-act="next" id="nextBtn">Mulai laporan hari berikutnya</button></div>
   <p class="hint">Tombol terakhir memindahkan komulatif ke hari berikutnya, mengosongkan realisasi, dan menjadikan rencana kerja sebagai aktivitas baru. Isian tersimpan di browser ini.</p>
 </section>
-<section>
+<section data-step="8">
   <h2>Simpan dan buka file</h2>
   <p class="hint">Cadangkan laporan ke file .json, atau pindahkan ke perangkat lain lalu buka lagi di sini.</p>
   <label class="chk"><input type="checkbox" id="withFoto"> Sertakan foto (file lebih besar)</label>
@@ -148,9 +161,11 @@ textarea{min-height:120px;resize:vertical}
     <button data-act="openfile">Buka file</button>
   </div>
   <p class="hint" id="saveInfo"></p>
-  <input type="file" id="jf" accept=".json,application/json" hidden>
+  <input type="file" id="jf" hidden>
 </section>
 </main>
+<div id="dlg" hidden><div class="box"><p id="dlgTxt"></p><div class="btns"><button type="button" id="dlgNo">Batal</button><button type="button" id="dlgYes" class="pri">Timpa dan buka</button></div></div></div>
+<nav id="nav" aria-label="Langkah laporan"><div id="prog"></div><button id="bk" type="button">‹ Kembali</button><label class="sel"><select id="stepSel" aria-label="Pilih langkah"></select></label><button id="nx" type="button" class="pri">Lanjut ›</button></nav>
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -395,7 +410,7 @@ document.addEventListener('click',e=>{
     S.plan.filter(r=>r.n.trim()&&!S.acts.some(a=>a.nama.trim().toLowerCase()===r.n.trim().toLowerCase())).forEach(r=>S.acts.push(Object.assign(newAct(),{nama:r.n.trim(),sat:r.s,tgtH:r.q})));
     S.plan=[];S.in=[];S.used=[];S.tool=[];S.catatan='';S.hse=blank().hse;
     const d=new Date(S.tanggal+'T00:00:00');d.setDate(d.getDate()+1);S.tanggal=ymd(d);
-    renderActs();['plan','in','used','tool'].forEach(renderList);const old=S.rm;S.docs=[];S.rm=RM0();for(const k in old){if(S.rm[k]){if(typeof old[k].title==='string')S.rm[k].title=old[k].title;if(Array.isArray(old[k].leg))S.rm[k].leg=old[k].leg.slice()}else S.rm[k]={title:old[k].title,leg:(old[k].leg||LEG0).slice(),map:null,locs:old[k].locs.map(l=>({n:l.n,prog:[],qc:[]}))}}renderMedia();fillFields();update();scrollTo({top:0});toast('Siap untuk '+hari());
+    renderActs();['plan','in','used','tool'].forEach(renderList);const old=S.rm;S.docs=[];S.rm=RM0();for(const k in old){if(S.rm[k]){if(typeof old[k].title==='string')S.rm[k].title=old[k].title;if(Array.isArray(old[k].leg))S.rm[k].leg=old[k].leg.slice()}else S.rm[k]={title:old[k].title,leg:(old[k].leg||LEG0).slice(),map:null,locs:old[k].locs.map(l=>({n:l.n,prog:[],qc:[]}))}}renderMedia();fillFields();update();scrollTo({top:0});go(1);toast('Siap untuk '+hari());
   }
 });
 
@@ -420,7 +435,7 @@ function saveFile(){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     const nf=Object.keys(data.foto).length,kb=Math.round(blob.size/1024);
-    $('#saveInfo').textContent='Tersimpan: '+name+' ('+(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')+(wf?', '+nf+' foto':', tanpa foto')+').';
+    info('Tersimpan: '+name+' ('+(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')+(wf?', '+nf+' foto':', tanpa foto')+').');
     toast('File disimpan');
   }catch(e){console.error(e);toast('Gagal menyimpan file: '+(e&&e.message||e))}
 }
@@ -449,24 +464,56 @@ function cleanState(o,fotoMap){
   }
   return st;
 }
+function askYes(txt){return new Promise(res=>{
+  $('#dlgTxt').textContent=txt;$('#dlg').hidden=false;
+  const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;res(v)};
+  $('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
+function info(m,err){const e=$('#saveInfo');e.textContent=m;e.classList.toggle('err',!!err)}
+async function readText(f){
+  if(f.text)return f.text();
+  return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsText(f)})}
 async function openFile(f){
   try{
-    if(!f)return;
-    if(f.size>150*1024*1024)throw new Error('File terlalu besar');
-    let data;try{data=JSON.parse(await f.text())}catch(_){throw new Error('Bukan file JSON yang valid')}
-    if(!data||data.app!==FILE_APP||!data.state||typeof data.state!=='object')throw new Error('Ini bukan file laporan dari aplikasi ini');
-    if(typeof data.versi==='number'&&data.versi>FILE_VER)throw new Error('File dibuat dengan versi aplikasi yang lebih baru');
+    if(!f){info('Tidak ada file yang dipilih.',true);return}
+    info('Membaca '+f.name+' ...');
+    if(f.size>200*1024*1024)throw new Error('File terlalu besar');
+    let txt=await readText(f);txt=txt.replace(/^﻿/,'').trim();
+    let data;try{data=JSON.parse(txt)}catch(_){throw new Error('isi file bukan JSON yang valid (file rusak atau terpotong)')}
+    if(data&&!data.state&&(data.acts||data.crew||data.tanggal))data={app:FILE_APP,versi:FILE_VER,state:data,foto:{}};
+    if(!data||!data.state||typeof data.state!=='object')throw new Error('ini bukan file laporan dari aplikasi ini');
+    if(typeof data.versi==='number'&&data.versi>FILE_VER)throw new Error('file dibuat dengan versi aplikasi yang lebih baru');
     const nf=data.foto&&typeof data.foto==='object'?Object.keys(data.foto).length:0;
     const tgl=str(data.state.tanggal);
-    if(!confirm('Buka file ini?\nTanggal laporan: '+(tgl||'-')+'\nFoto di file: '+nf+'\n\nLaporan yang sedang dibuka akan ditimpa.'))return;
-    const st=cleanState(data.state,data.foto);
-    S=st;
-    renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();scrollTo({top:0});
-    toast('File dibuka'+(nf?' ('+nf+' foto)':' (tanpa foto)'));
-  }catch(e){console.error(e);toast('Gagal membuka: '+(e&&e.message||e))}
+    const ok=await askYes('Buka file '+f.name+'?\nTanggal laporan: '+(tgl||'-')+'\nFoto di file: '+nf+'\n\nLaporan yang sedang dibuka akan ditimpa.');
+    if(!ok){info('Dibatalkan.');return}
+    S=cleanState(data.state,data.foto);
+    renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();
+    info('Berhasil dibuka: '+f.name+(nf?' ('+nf+' foto)':' (tanpa foto)')+'. Cek langkah-langkah sebelumnya untuk melihat isinya.');
+    toast('File dibuka');
+  }catch(e){console.error(e);info('Gagal membuka '+(f&&f.name||'file')+': '+(e&&e.message||e),true);toast('Gagal membuka file')}
 }
-$('#jf').addEventListener('change',e=>openFile(e.target.files[0]));
+$('#jf').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];openFile(f)});
 renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();
+/* ===== Tampilan langkah demi langkah ===== */
+const STEPS=['Info proyek','Tenaga kerja','Pekerjaan hari ini','Rencana besok','Material dan alat','Cuaca dan HSE','Foto dokumentasi','Hasil dan simpan'];
+let CUR=1;
+function go(n,keepScroll){
+  CUR=Math.max(1,Math.min(STEPS.length,n));
+  document.querySelectorAll('main>[data-step]').forEach(e=>{e.hidden=(+e.dataset.step!==CUR)});
+  $('#stepSel').value=CUR;
+  $('#bk').disabled=CUR===1;
+  const nx=$('#nx');nx.disabled=CUR===STEPS.length;nx.textContent=CUR===STEPS.length?'Selesai':'Lanjut ›';
+  $('#prog').style.width=(CUR/STEPS.length*100)+'%';
+  try{sessionStorage.setItem(KEY+'-step',CUR)}catch(e){}
+  if(!keepScroll)scrollTo({top:0});
+}
+$('#stepSel').innerHTML=STEPS.map((t,i)=>`<option value="${i+1}">${i+1}/${STEPS.length} · ${t}</option>`).join('');
+$('#stepSel').addEventListener('change',e=>go(+e.target.value));
+$('#bk').addEventListener('click',()=>go(CUR-1));
+$('#nx').addEventListener('click',()=>go(CUR+1));
+let st0=1;try{st0=parseInt(sessionStorage.getItem(KEY+'-step'),10)||1}catch(e){}
+go(st0,true);
+
 </script>
 </body>
 </html>
