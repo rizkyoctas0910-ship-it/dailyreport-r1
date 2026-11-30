@@ -44,6 +44,8 @@ header button{background:var(--accink);color:var(--acc);border-color:transparent
 textarea{min-height:120px;resize:vertical}
 #out{min-height:280px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
 .btns{display:flex;gap:8px;margin:10px 0}.btns button{flex:1}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);margin:6px 0 10px}
+.chk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #toast.on{opacity:1}
 .thumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.th{position:relative;display:inline-block;flex:none}.th img{width:64px;height:64px;object-fit:contain;background:var(--bg);border-radius:4px;border:1px solid var(--line);display:block}.th button{position:absolute;top:-6px;right:-6px;width:22px;min-height:22px;height:22px;padding:0;border-radius:11px;color:var(--warn);line-height:1}.thumbs button:not(.x){min-height:44px}
@@ -117,7 +119,7 @@ textarea{min-height:120px;resize:vertical}
 
 <section>
   <h2>Dokumentasi pekerjaan</h2>
-  <p class="hint">Foto ditampilkan utuh di PDF (tidak dipotong) dan menyesuaikan ukuran tabel. Foto dikecilkan otomatis. Foto tidak tersimpan setelah halaman ditutup, jadi pilih ulang saat laporan berikutnya.</p>
+  <p class="hint">Foto ditampilkan utuh di PDF (tidak dipotong) dan menyesuaikan ukuran tabel. Foto dikecilkan otomatis. Foto tidak tersimpan otomatis di browser. Untuk menyimpannya, gunakan "Simpan ke file" dengan opsi sertakan foto (bagian paling bawah).</p>
   <div id="docs"></div>
   <button class="add" data-pick="docs">+ Tambah foto</button>
 </section>
@@ -136,6 +138,17 @@ textarea{min-height:120px;resize:vertical}
   </div>
   <div class="btns"><button data-act="next" id="nextBtn">Mulai laporan hari berikutnya</button></div>
   <p class="hint">Tombol terakhir memindahkan komulatif ke hari berikutnya, mengosongkan realisasi, dan menjadikan rencana kerja sebagai aktivitas baru. Isian tersimpan di browser ini.</p>
+</section>
+<section>
+  <h2>Simpan dan buka file</h2>
+  <p class="hint">Cadangkan laporan ke file .json, atau pindahkan ke perangkat lain lalu buka lagi di sini.</p>
+  <label class="chk"><input type="checkbox" id="withFoto"> Sertakan foto (file lebih besar)</label>
+  <div class="btns">
+    <button class="pri" data-act="savefile">Simpan ke file</button>
+    <button data-act="openfile">Buka file</button>
+  </div>
+  <p class="hint" id="saveInfo"></p>
+  <input type="file" id="jf" accept=".json,application/json" hidden>
 </section>
 </main>
 <div id="toast" role="status"></div>
@@ -370,6 +383,8 @@ document.addEventListener('click',e=>{
   if(d.crew){S.crew[d.crew]=Math.max(0,(S.crew[d.crew]||0)+ +d.d);renderCrew();update()}
   else if(d.add){if(d.add==='acts'){S.acts.push(newAct());renderActs()}else{S[d.add].push({n:'',q:'',s:''});renderList(d.add)}update()}
   else if(d.del){S[d.del].splice(+d.i,1);d.del==='acts'?renderActs():renderList(d.del);update()}
+  else if(d.act==='savefile')saveFile();
+  else if(d.act==='openfile'){const j=$('#jf');j.value='';j.click()}
   else if(d.act==='copy')copy();
   else if(d.act==='pdf')makePdf().catch(e=>{console.error(e);toast('PDF gagal dibuat: '+(e&&e.message||e))});
   else if(d.act==='share'){if(navigator.share){navigator.share({text:$('#out').value}).catch(()=>{})}else copy()}
@@ -383,6 +398,74 @@ document.addEventListener('click',e=>{
     renderActs();['plan','in','used','tool'].forEach(renderList);const old=S.rm;S.docs=[];S.rm=RM0();for(const k in old){if(S.rm[k]){if(typeof old[k].title==='string')S.rm[k].title=old[k].title;if(Array.isArray(old[k].leg))S.rm[k].leg=old[k].leg.slice()}else S.rm[k]={title:old[k].title,leg:(old[k].leg||LEG0).slice(),map:null,locs:old[k].locs.map(l=>({n:l.n,prog:[],qc:[]}))}}renderMedia();fillFields();update();scrollTo({top:0});toast('Siap untuk '+hari());
   }
 });
+
+/* ===== Simpan / Buka file (JSON) ===== */
+const FILE_APP='laporan-harian',FILE_VER=1;
+const isImg=p=>p&&typeof p.u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.u);
+function buildPayload(withFoto){
+  const st=JSON.parse(JSON.stringify(S));
+  const foto={};
+  const keep=id=>{if(withFoto&&id&&PH[id]){foto[id]=PH[id];return true}return false};
+  st.docs=(st.docs||[]).filter(d=>keep(d.ph));
+  for(const k in st.rm){const R=st.rm[k];
+    if(!keep(R.map))R.map=null;
+    R.locs.forEach(l=>{['prog','qc'].forEach(t=>{l[t]=(l[t]||[]).filter(keep)})})}
+  return {app:FILE_APP,versi:FILE_VER,dibuat:new Date().toISOString(),denganFoto:!!withFoto,state:st,foto};
+}
+function saveFile(){
+  try{
+    const wf=$('#withFoto').checked,data=buildPayload(wf);
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    const name='laporan-'+(S.tanggal||ymd(new Date()))+(wf?'-foto':'')+'.json';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const nf=Object.keys(data.foto).length,kb=Math.round(blob.size/1024);
+    $('#saveInfo').textContent='Tersimpan: '+name+' ('+(kb>=1024?(kb/1024).toFixed(1)+' MB':kb+' KB')+(wf?', '+nf+' foto':', tanpa foto')+').';
+    toast('File disimpan');
+  }catch(e){console.error(e);toast('Gagal menyimpan file: '+(e&&e.message||e))}
+}
+const str=v=>typeof v==='string'?v:(v==null?'':String(v));
+function cleanState(o,fotoMap){
+  const B=blank(),st=Object.assign(B,{});
+  for(const k of ['pekerjaan','lokasi','kontraktor','pengawas','pemilik','tanggal','cuaca','angin','arah','catatan'])if(k in o)st[k]=str(o[k]);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(st.tanggal))st.tanggal=ymd(new Date());
+  if(o.crew&&typeof o.crew==='object'){st.crew={};for(const r in o.crew){const n=parseInt(o.crew[r],10);if(n>0)st.crew[r]=n}}
+  if(Array.isArray(o.acts)&&o.acts.length)st.acts=o.acts.map(a=>Object.assign(newAct(),Object.fromEntries(Object.keys(newAct()).map(k=>[k,str(a&&a[k])]))));
+  for(const k of ['plan','in','used','tool'])if(Array.isArray(o[k]))st[k]=o[k].map(r=>({n:str(r&&r.n),q:str(r&&r.q),s:str(r&&r.s)}));
+  if(o.hse&&typeof o.hse==='object')for(const k in st.hse)if(k in o.hse)st.hse[k]=str(o.hse[k]);
+  // foto: pindahkan ke ID baru agar tidak bentrok
+  const idmap={};
+  const mapId=id=>{if(!id||!fotoMap||!isImg(fotoMap[id]))return null;if(!idmap[id]){const n='p'+(++PID);PH[n]={u:fotoMap[id].u,w:+fotoMap[id].w||0,h:+fotoMap[id].h||0};idmap[id]=n}return idmap[id]};
+  st.docs=Array.isArray(o.docs)?o.docs.map(d=>({cap:str(d&&d.cap),ph:mapId(d&&d.ph)})).filter(d=>d.ph):[];
+  st.rm=RM0();
+  if(o.rm&&typeof o.rm==='object'){
+    for(const k in o.rm){const R=o.rm[k];if(!R||typeof R!=='object'||!Array.isArray(R.locs))continue;
+      const base=st.rm[k]||{title:TITLE_NEW,leg:LEG0.slice(),map:null,locs:[]};
+      base.title=typeof R.title==='string'?R.title:(TITLE0[k]||TITLE_NEW);
+      base.leg=Array.isArray(R.leg)&&R.leg.length===3?R.leg.map(str):LEG0.slice();
+      base.map=mapId(R.map);
+      base.locs=R.locs.map(l=>({n:str(l&&l.n),prog:((l&&l.prog)||[]).map(mapId).filter(Boolean),qc:((l&&l.qc)||[]).map(mapId).filter(Boolean)}));
+      st.rm[k]=base}
+  }
+  return st;
+}
+async function openFile(f){
+  try{
+    if(!f)return;
+    if(f.size>150*1024*1024)throw new Error('File terlalu besar');
+    let data;try{data=JSON.parse(await f.text())}catch(_){throw new Error('Bukan file JSON yang valid')}
+    if(!data||data.app!==FILE_APP||!data.state||typeof data.state!=='object')throw new Error('Ini bukan file laporan dari aplikasi ini');
+    if(typeof data.versi==='number'&&data.versi>FILE_VER)throw new Error('File dibuat dengan versi aplikasi yang lebih baru');
+    const nf=data.foto&&typeof data.foto==='object'?Object.keys(data.foto).length:0;
+    const tgl=str(data.state.tanggal);
+    if(!confirm('Buka file ini?\nTanggal laporan: '+(tgl||'-')+'\nFoto di file: '+nf+'\n\nLaporan yang sedang dibuka akan ditimpa.'))return;
+    const st=cleanState(data.state,data.foto);
+    S=st;
+    renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();scrollTo({top:0});
+    toast('File dibuka'+(nf?' ('+nf+' foto)':' (tanpa foto)'));
+  }catch(e){console.error(e);toast('Gagal membuka: '+(e&&e.message||e))}
+}
+$('#jf').addEventListener('change',e=>openFile(e.target.files[0]));
 renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();
 </script>
 </body>
