@@ -121,8 +121,8 @@ textarea{min-height:120px;resize:vertical}
   <div id="docs"></div>
   <button class="add" data-pick="docs">+ Tambah foto</button>
 </section>
-<section><h2>Dokumentasi progress dan QC (Dry)</h2><div id="rm-dry"></div></section>
-<section><h2>Dokumentasi progress dan QC (UHT)</h2><div id="rm-uht"></div></section>
+<div id="rmsecs"></div>
+<section><button class="add" data-addsec>+ Tambah dokumentasi progress dan QC</button></section>
 <input type="file" id="fi" accept="image/*" multiple hidden>
 
 <section>
@@ -152,15 +152,18 @@ const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
 const fmt=n=>String(Math.round(n*100)/100);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TITLE0={dry:'DOKUMENTASI PROGRESS DAN QC (DRY)',uht:'DOKUMENTASI PROGRESS DAN QC (UHT)'};
+const LEG0=['= welding completed','= painting completed','= there is a splice'];
+const LEG_COL=['#1e64aa','#fac832','#e13c3c'];
+const TITLE_NEW='DOKUMENTASI PROGRESS DAN QC';
 const TITLE_OLD={dry:'REINFORCEMENT STRUCTURE MAPPING (DRY)',uht:'REINFORCEMENT STRUCTURE MAPPING (UHT)'};
 const LOC0={dry:['C14-Dry Storage Building','C13-Dry Storage Building','C12-Dry Storage Building','C11-Dry Storage Building','C9-Dry Storage Building'],uht:['C3-UHT Building','C4-UHT Building','C5-UHT Building','B5-UHT Building']};
-const RM0=()=>{const o={};for(const k in LOC0)o[k]={title:TITLE0[k],map:null,locs:LOC0[k].map(n=>({n,prog:[],qc:[]}))};return o};
+const RM0=()=>{const o={};for(const k in LOC0)o[k]={title:TITLE0[k],leg:LEG0.slice(),map:null,locs:LOC0[k].map(n=>({n,prog:[],qc:[]}))};return o};
 const PH={};let PID=0;
 const newAct=()=>({nama:'',sat:'',tgtH:'',real:'',tgtT:'',kum:''});
 const blank=()=>({pekerjaan:'Project PLTS Atap PT Cisarua Mountain Dairy - 1.003 kWp',lokasi:'PT Cisarua Mountain Dairy - Pasuruan',kontraktor:'PT. ATW SOLAR INDONESIA',pengawas:'PT. ALAM ENERGY RENEWABLES',pemilik:'PT. ALAM ENERGY RENEWABLES',tanggal:ymd(new Date()),crew:{},acts:[newAct()],plan:[],in:[],used:[],tool:[],cuaca:'Cuaca Baik',angin:'Normal',arah:'Timur Laut',hse:{ua:'n/a',uc:'n/a',nm:'n/a',fa:'n/a',pd:'n/a'},catatan:'',docs:[],rm:RM0()});
 let S=blank();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}
-if(!S.rm)S.rm=RM0();S.docs=[];for(const k in S.rm){if(typeof S.rm[k].title!=='string'||S.rm[k].title===TITLE_OLD[k])S.rm[k].title=TITLE0[k]||'';S.rm[k].map=null;S.rm[k].locs.forEach(l=>{l.prog=[];l.qc=[]})}
+if(!S.rm)S.rm=RM0();S.docs=[];for(const k in S.rm){if(typeof S.rm[k].title!=='string'||S.rm[k].title===TITLE_OLD[k])S.rm[k].title=TITLE0[k]||TITLE_NEW;if(!Array.isArray(S.rm[k].leg)||S.rm[k].leg.length!==3)S.rm[k].leg=LEG0.slice();S.rm[k].map=null;S.rm[k].locs.forEach(l=>{l.prog=[];l.qc=[]})}
 
 const fld=(i,k,l,v)=>`<label>${l}<input data-a="${i}" data-k="${k}" ${k==='sat'?'':'type="number" inputmode="decimal" step="any"'} value="${esc(v)}"></label>`;
 function renderCrew(){
@@ -238,11 +241,15 @@ function readImg(f,max){return new Promise(res=>{const r=new FileReader();r.onlo
 const thb=(id,a)=>`<span class="th"><img src="${PH[id].u}" alt=""><button ${a} aria-label="Hapus foto">×</button></span>`;
 function renderMedia(){
   $('#docs').innerHTML=S.docs.map((d,i)=>`<div class="row l">${thb(d.ph,'data-xdoc="'+i+'"')}<input data-dc="${i}" placeholder="Keterangan, mis. Toolbox Meeting" value="${esc(d.cap)}"></div>`).join('');
-  for(const k in S.rm){const R=S.rm[k];
-    $('#rm-'+k).innerHTML=`<label>Judul halaman PDF<input data-rt="${k}" value="${esc(R.title)}" placeholder="${esc(TITLE0[k]||'')}"></label><div class="row l"><span class="th"><img src="${R.map?PH[R.map].u:MAPS[k].u}" alt=""></span><button data-pick="map" data-k="${k}">Ganti denah</button></div>`
+  let an=0;const keys=Object.keys(S.rm);
+  $('#rmsecs').innerHTML=keys.map(k=>`<section><h2>Dokumentasi progress dan QC ${k==='dry'?'(Dry)':k==='uht'?'(UHT)':'#'+(++an)}</h2><div id="rm-${k}"></div></section>`).join('');
+  for(const k of keys){const R=S.rm[k];
+    $('#rm-'+k).innerHTML=`<label>Judul halaman PDF<input data-rt="${k}" value="${esc(R.title)}" placeholder="${esc(TITLE0[k]||TITLE_NEW)}"></label><div class="row l">${R.map||MAPS[k]?`<span class="th"><img src="${R.map?PH[R.map].u:MAPS[k].u}" alt=""></span>`:''}<button data-pick="map" data-k="${k}">${R.map||MAPS[k]?'Ganti denah':'+ Pilih denah (opsional)'}</button></div>`
+    +`<label style="margin-top:4px">Keterangan legenda denah (kosongkan untuk menyembunyikan)</label>`+LEG_COL.map((c,i)=>`<div class="row" style="align-items:center;margin-bottom:6px"><span style="flex:none;width:12px;height:12px;border-radius:50%;background:${c};margin:0 2px"></span><input data-lg="${k}" data-i="${i}" value="${esc(R.leg[i])}" placeholder="${esc(LEG0[i])}"></div>`).join('')
     +R.locs.map((l,i)=>`<div class="item"><div class="row"><input data-rl="${k}" data-i="${i}" value="${esc(l.n)}" placeholder="Lokasi"><button class="x" data-xloc="${k}" data-i="${i}" aria-label="Hapus lokasi">×</button></div>`
       +['prog','qc'].map(t=>`<p class="hint">${t==='prog'?'Foto progres':'Foto quality check'}</p><div class="thumbs">${l[t].map((id,j)=>thb(id,`data-xph="${t}" data-k="${k}" data-i="${i}" data-j="${j}"`)).join('')}<button data-pick="${t}" data-k="${k}" data-i="${i}">+ Foto</button></div>`).join('')+'</div>').join('')
-    +`<button class="add" data-addloc="${k}">+ Tambah lokasi</button>`}
+    +`<button class="add" data-addloc="${k}">+ Tambah lokasi</button>`
+    +(LOC0[k]?'':`<button class="add" data-delsec="${k}">Hapus bagian ini</button>`)}
 }
 let TGT=null;const FI=$('#fi');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -250,12 +257,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.xdoc!==undefined){S.docs.splice(+d.xdoc,1);renderMedia();update()}
   else if(d.xph){S.rm[d.k].locs[d.i][d.xph].splice(+d.j,1);renderMedia();update()}
   else if(d.xloc){S.rm[d.xloc].locs.splice(+d.i,1);renderMedia();update()}
-  else if(d.addloc){S.rm[d.addloc].locs.push({n:'',prog:[],qc:[]});renderMedia();update()}});
+  else if(d.addloc){S.rm[d.addloc].locs.push({n:'',prog:[],qc:[]});renderMedia();update()}
+  else if(d.addsec!==undefined){let n=1;while(S.rm['x'+n])n++;S.rm['x'+n]={title:TITLE_NEW,leg:LEG0.slice(),map:null,locs:[{n:'',prog:[],qc:[]}]};renderMedia();update();toast('Bagian baru ditambahkan')}
+  else if(d.delsec){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tekan lagi untuk hapus';setTimeout(()=>{delete b.dataset.sure;b.textContent='Hapus bagian ini'},4000);return}delete S.rm[d.delsec];renderMedia();update()}});
 FI.addEventListener('change',async()=>{const t=TGT;if(!t||!FI.files.length)return;toast('Memproses foto...');
   for(const f of FI.files){const p=await readImg(f,1000),id='p'+(++PID);PH[id]=p;
     if(t.pick==='docs')S.docs.push({cap:'',ph:id});else if(t.pick==='map')S.rm[t.k].map=id;else S.rm[t.k].locs[t.i][t.pick].push(id)}
   renderMedia();update();toast('Foto ditambahkan')});
-document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.dc!==undefined)S.docs[d.dc].cap=t.value;else if(d.rl)S.rm[d.rl].locs[d.i].n=t.value;else if(d.rt)S.rm[d.rt].title=t.value});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.dc!==undefined)S.docs[d.dc].cap=t.value;else if(d.rl)S.rm[d.rl].locs[d.i].n=t.value;else if(d.rt)S.rm[d.rt].title=t.value;else if(d.lg)S.rm[d.lg].leg[+d.i]=t.value});
 function addExtra(doc,hr,tgl){
   const X=40,W=515,BOT=802;
   // Foto selalu ditampilkan utuh (tanpa crop), diperbesar sebesar mungkin di dalam kotak dan diletakkan di tengah.
@@ -283,10 +292,13 @@ function addExtra(doc,hr,tgl){
   const cx=[0,16,72,272],cwd=[16,56,200,243],MAXI=300;
   for(const k in S.rm){const R=S.rm[k],locs=R.locs.filter(l=>l.n.trim()||l.prog.length||l.qc.length);
     if(!locs.some(l=>l.prog.length||l.qc.length))continue;
-    doc.addPage();let y=40;doc.setLineWidth(.5);doc.rect(X,y,W,28);doc.setFont('helvetica','bold');let tf=8;const ttl=(R.title||'').trim()||TITLE0[k]||'';doc.setFontSize(tf);while(tf>5&&doc.getTextWidth(ttl)>W-16){tf-=.5;doc.setFontSize(tf)}doc.text(ttl,X+W/2,y+17,{align:'center'});y+=32;
-    fit(R.map?PH[R.map]:MAPS[k],X+107,y,300,250);y+=256;
+    doc.addPage();let y=40;doc.setLineWidth(.5);doc.rect(X,y,W,28);doc.setFont('helvetica','bold');let tf=8;const ttl=(R.title||'').trim()||TITLE0[k]||TITLE_NEW;doc.setFontSize(tf);while(tf>5&&doc.getTextWidth(ttl)>W-16){tf-=.5;doc.setFontSize(tf)}doc.text(ttl,X+W/2,y+17,{align:'center'});y+=32;
+    const mp=R.map?PH[R.map]:MAPS[k];if(mp){fit(mp,X+107,y,300,250);y+=256}
     doc.setFont('helvetica','normal');doc.setFontSize(6.5);
-    [[[30,100,170],'= welding completed',X+90],[[250,200,50],'= painting completed',X+215],[[225,60,60],'= there is a splice',X+340]].forEach(([c,t,x])=>{doc.setFillColor(...c);doc.circle(x,y+5,4,'F');doc.text(t,x+7,y+7.5)});y+=16;
+    if(mp){const cols=[[30,100,170],[250,200,50],[225,60,60]],lg=(R.leg||LEG0),its=cols.map((c,i)=>({c,t:String(lg[i]==null?'':lg[i]).trim()})).filter(o=>o.t);
+      if(its.length){let fs=6.5,ws,tot;const meas=()=>{doc.setFontSize(fs);ws=its.map(o=>doc.getTextWidth(o.t));tot=ws.reduce((a,b)=>a+b+11,0)+22*(its.length-1)};
+        meas();while(tot>W-10&&fs>4){fs-=.5;meas()}
+        let x=X+(W-tot)/2+4;its.forEach((o,i)=>{doc.setFillColor(...o.c);doc.circle(x,y+5,4,'F');doc.text(o.t,x+7,y+7.5);x+=ws[i]+11+22});y+=16}}
     const head=()=>{['No','Location','Progress','Quality Check'].forEach((t,j)=>{doc.setFont('helvetica','bold');doc.setFontSize(7);doc.rect(X+cx[j],y,cwd[j],14);doc.text(t,X+cx[j]+cwd[j]/2,y+9.5,{align:'center'})});y+=14};head();
     // Tinggi tiap baris foto mengikuti rasio foto; foto memenuhi lebar sel tanpa crop.
     // Foto di satu sel dibagi ke kolom yang sama lebar (1 foto = selebar sel). Tinggi baris mengikuti foto tertinggi; foto utuh tanpa crop.
@@ -368,7 +380,7 @@ document.addEventListener('click',e=>{
     S.plan.filter(r=>r.n.trim()&&!S.acts.some(a=>a.nama.trim().toLowerCase()===r.n.trim().toLowerCase())).forEach(r=>S.acts.push(Object.assign(newAct(),{nama:r.n.trim(),sat:r.s,tgtH:r.q})));
     S.plan=[];S.in=[];S.used=[];S.tool=[];S.catatan='';S.hse=blank().hse;
     const d=new Date(S.tanggal+'T00:00:00');d.setDate(d.getDate()+1);S.tanggal=ymd(d);
-    renderActs();['plan','in','used','tool'].forEach(renderList);const tt={};for(const k in S.rm)tt[k]=S.rm[k].title;S.docs=[];S.rm=RM0();for(const k in tt)if(typeof tt[k]==='string')S.rm[k].title=tt[k];renderMedia();fillFields();update();scrollTo({top:0});toast('Siap untuk '+hari());
+    renderActs();['plan','in','used','tool'].forEach(renderList);const old=S.rm;S.docs=[];S.rm=RM0();for(const k in old){if(S.rm[k]){if(typeof old[k].title==='string')S.rm[k].title=old[k].title;if(Array.isArray(old[k].leg))S.rm[k].leg=old[k].leg.slice()}else S.rm[k]={title:old[k].title,leg:(old[k].leg||LEG0).slice(),map:null,locs:old[k].locs.map(l=>({n:l.n,prog:[],qc:[]}))}}renderMedia();fillFields();update();scrollTo({top:0});toast('Siap untuk '+hari());
   }
 });
 renderCrew();renderActs();['plan','in','used','tool'].forEach(renderList);fillFields();renderMedia();update();
